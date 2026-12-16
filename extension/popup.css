@@ -1,0 +1,42 @@
+/* popup.css - modern, supports light/dark via prefers-color-scheme */
+
+:root {
+  --bg-light: #fff;
+  --bg-dark: #1e1e1e;
+  --text-light: #000;
+  --text-dark: #e0e0e0;
+  --green: #28a745;
+  --red: #dc3545;
+}
+
+/* base styles */
+body {
+  margin: 0;
+  width: 260px;
+  padding: 12px;
+  background-color: var(--bg-light);
+  color: var(--text-light);
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 14px;
+}
+
+/* dark mode */
+@media (prefers-color-scheme: dark) {
+  body { background-color: var(--bg-dark); color: var(--text-dark); }
+}
+
+#status {
+  font-weight: 500;
+}
+#status.ok { color: var(--green); }
+#status.off { color: var(--red); }
+
+#hint {
+  margin-top: 4px;
+}
+
+h1 { font-size: 16px; margin: 0 0 8px; }
+label { display: flex; align-items: center; gap: 6px; margin: 8px 0; }
+#hint { font-size: 12px; opacity: 0.75; }
+#hint:empty { display: none; }
+#last { font-size: 12px; margin-top: 10px; overflow-wrap: anywhere; }
