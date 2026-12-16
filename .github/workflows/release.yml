@@ -19,6 +19,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npx vite build
-      - run: npx electron-builder --win --publish always
+      - run: npx electron-builder --win --publish never
+      # Una sola release con tutti i file: electron-builder a volte ne creava due.
+      - run: gh release create $env:GITHUB_REF_NAME (Get-ChildItem release/*.exe, release/*.blockmap, release/latest.yml) --title $env:GITHUB_REF_NAME --generate-notes --verify-tag
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
