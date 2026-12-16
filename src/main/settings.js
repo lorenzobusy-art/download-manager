@@ -11,10 +11,11 @@ export const DEFAULTS = {
   floating: 'downloads',
   floatingLocked: false,
   floatingPosition: null,
+  maxDownloads: 5, // quanti insieme; gli altri restano in coda
   setupDone: false, // la procedura guidata è già stata vista
   notifications: true,
   sound: true,
-  sceneryFolder: '', // si sceglie solo con la finestra di selezione
+  sceneryFolders: [], // si scelgono solo con la finestra di selezione
   openFolder: true, // apre la cartella a download finito
   autoExtract: false, // propone di estrarre gli archivi
   weeklyCleanup: true, // una volta a settimana, sempre chiedendo conferma
@@ -29,12 +30,16 @@ export class Settings {
     // Prima della 0.3.0 "0 giorni" voleva dire pulizia spenta, ora vorrebbe dire "tutto".
     if (!('lastCleanup' in saved) && saved.cleanupDays === 0) delete saved.cleanupDays;
     this.values = { ...DEFAULTS, ...defaults, ...saved };
+    // Fino alla 0.7.0 la cartella scenari era una sola.
+    if (saved.sceneryFolder && !saved.sceneryFolders) this.values.sceneryFolders = [saved.sceneryFolder];
+    delete this.values.sceneryFolder;
   }
 
   /** Modifiche chieste dall'interfaccia: passano solo valori previsti. */
   update(patch) {
     for (const [key, value] of Object.entries(patch ?? {})) {
       const valid = CHOICES[key]?.includes(value) || (FLAGS.includes(key) && typeof value === 'boolean')
+        || (key === 'maxDownloads' && Number.isInteger(value) && value >= 1 && value <= 10)
         || (key === 'cleanupDays' && Number.isInteger(value) && value >= 0 && value <= 3650);
       if (valid) this.values[key] = value;
     }

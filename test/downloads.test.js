@@ -137,3 +137,17 @@ test('un errore viene segnalato e si può rimuovere durante un download', async 
     await engine.stop();
   }
 });
+
+test('oltre il limite i download aspettano in coda e partono da soli', async () => {
+  const { engine, manager, dir } = await open('coda');
+  try {
+    await engine.setLimit(1);
+    const first = await manager.add(`${base}/lento-uno`, dir);
+    const second = await manager.add(`${base}/due`, dir);
+    const get = (id) => manager.list().find((item) => item.id === id);
+    await until(manager, () => get(first).status === 'active' && get(second).status === 'queued');
+    await until(manager, () => get(first).status === 'complete' && get(second).status === 'complete');
+  } finally {
+    await engine.stop();
+  }
+});

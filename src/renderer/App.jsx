@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { formatBytes, formatDuration, formatSpeed, percent, remainingSeconds } from '../shared/format.js';
+import SceneryFolders from './SceneryFolders.jsx';
 import Sparkline from './Sparkline.jsx';
 import Wizard from './Wizard.jsx';
 
@@ -188,11 +189,7 @@ function SettingsDialog({ state, run, onClose, onWizard }) {
         <button onClick={() => run(window.api.chooseFolder())}>Cambia</button>
       </div>
       <p className="hint">{state.downloadDir}</p>
-      <div className="setting">
-        <span>Cartella scenari</span>
-        <button onClick={() => run(window.api.chooseSceneryFolder())}>{state.settings.sceneryFolder ? 'Cambia' : 'Scegli'}</button>
-      </div>
-      <p className="hint">{state.settings.sceneryFolder || 'Non ancora scelta.'}</p>
+      <SceneryFolders folders={state.settings.sceneryFolders} run={run} />
       {SELECTS.map((entry) => (
         <label className="setting" key={entry.key}>
           <span>{entry.label}</span>
@@ -201,6 +198,13 @@ function SettingsDialog({ state, run, onClose, onWizard }) {
           </select>
         </label>
       ))}
+      <label className="setting">
+        <span>Download contemporanei</span>
+        <select value={state.settings.maxDownloads} onChange={(event) => set('maxDownloads', Number(event.target.value))}>
+          {Array.from({ length: 10 }, (_, index) => index + 1).map((count) => <option key={count} value={count}>{count}</option>)}
+        </select>
+      </label>
+      <p className="hint">Gli altri restano in coda e partono da soli quando si libera un posto.</p>
       {SWITCHES.map(([key, text]) => (
         <label className="setting" key={key}>
           <span>{text}</span>

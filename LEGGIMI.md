@@ -8,7 +8,7 @@
 
 Al primo avvio una procedura guidata accompagna la scelta delle cartelle e il collegamento del browser; si può rivedere dalle Impostazioni.
 
-4. **Impostazioni** (pulsante *Impostazioni*): cartella di download, tema, barra fluttuante, notifiche e suono, apertura della cartella a fine download, richiesta di estrazione degli archivi (zip, rar, 7z, tar), cartella scenari (con "È uno scenario: estrai e sposta" lo scenario finisce lì, archivio e avanzi sono eliminati definitivamente), avvio con Windows, pulizia settimanale (chiede sempre conferma) di ciò che è più vecchio di N giorni, 0 = tutto.
+4. **Impostazioni** (pulsante *Impostazioni*): cartella di download, download contemporanei (da 1 a 10, gli altri in coda), tema, barra fluttuante, notifiche e suono, apertura della cartella a fine download, richiesta di estrazione degli archivi (zip, rar, 7z, tar), una o più cartelle scenari (con "È uno scenario: estrai e sposta" lo scenario finisce lì, archivio e avanzi sono eliminati definitivamente), avvio con Windows, pulizia settimanale (chiede sempre conferma) di ciò che è più vecchio di N giorni, 0 = tutto.
 
 5. **Sicurezza dei file**: i file esistenti non vengono sovrascritti; in caso di duplicati viene chiesto prima. Eliminando si sceglie tra Cestino ed eliminazione definitiva. Ciò che l’app elimina da sola dopo l’estrazione ("Estrai ed elimina" e scenari) è eliminato definitivamente. L’elenco mostra anche i file della cartella non scaricati dall’app, che la pulizia e "Elimina tutto" possono includere.
 

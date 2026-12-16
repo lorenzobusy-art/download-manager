@@ -37,7 +37,9 @@ test('nella barra c’è una riga per ogni download e per ogni lavoro in corso',
     [item('complete', 1, 1, 0), item('active', 5, 10, 2, 'film'), item('queued', 0, 0, 0, 'iso'), item('paused', 1, 2, 0)],
     [{ id: 1, name: 'scenario.zip', label: 'Estrazione', percent: null }],
   );
-  assert.deepEqual(rows.map((row) => row.name), ['scenario.zip', 'film', 'iso']);
+  assert.deepEqual(rows.map((row) => row.name), ['scenario.zip', 'film', 'iso', 'x']);
+  assert.equal(rows[3].detail, 'In pausa');
+  assert.equal(rows[0].controls, undefined);
   assert.equal(rows[0].indeterminate, true);
   assert.equal(rows[0].detail, 'Estrazione…');
   assert.equal(rows[1].percent, 50);
@@ -56,3 +58,11 @@ test('la barra cresce verso l’alto se sta in basso, verso il basso se sta in a
   assert.deepEqual(floatingAnchor(high, base, area), { x: 10, y: 20 });
 });
 
+
+test('la vecchia cartella scenari diventa il primo elemento dell’elenco', () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'dm-set-')), 'settings.json');
+  fs.writeFileSync(file, JSON.stringify({ sceneryFolder: 'D:/Community', lastCleanup: 1 }));
+  const store = new Settings(file, {});
+  assert.deepEqual(store.values.sceneryFolders, ['D:/Community']);
+  assert.equal('sceneryFolder' in store.values, false);
+});

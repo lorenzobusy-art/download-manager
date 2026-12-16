@@ -12,13 +12,16 @@ export function activities(downloads, jobs = []) {
     detail: job.done ? 'Fatto' : `${job.label}…`,
   }));
   const running = downloads
-    .filter((item) => !item.pending && (item.status === 'active' || item.status === 'queued'))
+    .filter((item) => !item.pending && ['active', 'queued', 'paused'].includes(item.status))
     .map((item) => ({
       id: item.id,
+      controls: true, // pausa, ripresa e stop: solo i download
+      status: item.status,
       name: item.name,
       percent: item.total > 0 ? percent(item.completed, item.total) : null,
       indeterminate: false,
-      detail: item.status === 'queued' ? 'In coda'
+      detail: item.status === 'paused' ? 'In pausa'
+        : item.status === 'queued' ? 'In coda'
         : item.fetchingInfo ? 'Cerco il torrent'
           : `↓ ${formatSpeed(item.speed)} · rimanente ${formatDuration(remainingSeconds(item.completed, item.total, item.speed))}`,
     }));

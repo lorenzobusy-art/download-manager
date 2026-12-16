@@ -91,11 +91,14 @@ dialog::backdrop { background: rgb(0 0 0 / 0.45); }
 .float button { -webkit-app-region: no-drag; padding: 0 7px; font-size: 12px; line-height: 20px; }
 .float button.on { border-color: var(--accent); color: var(--accent); }
 .float-head { display: flex; align-items: center; gap: 4px; }
-.float > :not(svg) { position: relative; }
-.float-graph { position: absolute; left: 0; bottom: 0; width: 100%; height: 65%; color: var(--accent); opacity: 0.3; pointer-events: none; }
+.float-row { position: relative; }
+.float-row > :not(svg) { position: relative; }
+.float-graph { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; color: var(--accent); opacity: 0.3; pointer-events: none; }
 .float-title { flex: 1; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .float-row { height: 41px; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
-.float-line { display: flex; align-items: baseline; gap: 8px; font-size: 13px; }
+.float-line { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.float-line button { line-height: 16px; font-size: 11px; }
+.folder-item span { overflow-wrap: anywhere; min-width: 0; font-size: 12px; color: var(--muted); }
 .float-line .name { flex: 1; }
 .float-row .progress { flex: none; height: 5px; }
 .float-stats { color: var(--muted); font-size: 11px; line-height: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }

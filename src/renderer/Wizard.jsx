@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import SceneryFolders from './SceneryFolders.jsx';
 
 function Option({ state, run, name, children }) {
   return (
@@ -45,8 +46,8 @@ const STEPS = [
     body: ({ state, run }) => (
       <>
         <p>Solo se scarichi scenari: a download finito il pulsante <b>È uno scenario: estrai e sposta</b> li porta qui. Per Flight Simulator è la cartella <b>Community</b>.</p>
-        <Folder label="Cartella scenari" path={state.settings.sceneryFolder} action={() => run(window.api.chooseSceneryFolder())} />
-        <p className="hint">Se non ti serve, vai avanti senza sceglierla.</p>
+        <SceneryFolders folders={state.settings.sceneryFolders} run={run} />
+        <p className="hint">Puoi aggiungerne più di una (per esempio MSFS 2020 e 2024). Se non ti serve, vai avanti.</p>
       </>
     ),
   },

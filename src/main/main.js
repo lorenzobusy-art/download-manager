@@ -43,6 +43,9 @@ let cleaning = false;
 const jobs = new Map();
 let jobCounter = 0;
 let speedHistory = []; // un campione al secondo, per i grafici
+let speeds = {}; // lo stesso, per ogni download in corso
+// Messi in pausa adesso: il riquadro resta, così si possono far ripartire.
+const pausedNow = new Set();
 let sampledAt = 0;
 let extensionSeen = false;
 let updates = null;
@@ -100,6 +103,7 @@ function snapshot() {
     downloads,
     jobs: [...jobs.values()],
     speedHistory,
+    speeds,
     extensionSeen,
     sevenZip: !!findSevenZip(),
     version: app.getVersion(),
@@ -110,11 +114,12 @@ function snapshot() {
       theme: settings.theme,
       setupDone: settings.setupDone,
       floating: settings.floating,
+      maxDownloads: settings.maxDownloads,
       floatingLocked: settings.floatingLocked,
       notifications: settings.notifications,
       sound: settings.sound,
       openFolder: settings.openFolder,
-      sceneryFolder: settings.sceneryFolder,
+      sceneryFolders: settings.sceneryFolders,
       autoExtract: settings.autoExtract,
       weeklyCleanup: settings.weeklyCleanup,
       cleanupDays: settings.cleanupDays,
@@ -194,7 +199,8 @@ function resizeFloating(downloads) {
 }
 
 function syncFloating(downloads) {
-  const busy = downloads.some((item) => !item.pending && (item.status === 'active' || item.status === 'queued'));
+  const busy = downloads.some((item) => !item.pending && (item.status === 'active' || item.status === 'queued'
+    || (item.status === 'paused' && pausedNow.has(item.id))));
   // Durante estrazioni e spostamenti compare sempre, per far vedere che sta lavorando.
   const wanted = !floatDismissed && (jobs.size > 0 || settings.floating === 'always' || (settings.floating === 'downloads' && busy));
   if (wanted && !floatWindow) createFloating();
@@ -259,25 +265,42 @@ async function withJob(name, label, work) {
   }
 }
 
-/** Chiede la cartella degli scenari; restituisce false se si annulla. */
-async function chooseSceneryFolder() {
+/** Aggiunge una cartella scenari; restituisce quella scelta, o null se si annulla. */
+async function addSceneryFolder() {
   const result = await dialog.showOpenDialog({
     title: 'Cartella degli scenari',
-    defaultPath: settings.sceneryFolder || undefined,
     properties: ['openDirectory', 'createDirectory'],
   });
-  if (result.canceled) return false;
-  store.set('sceneryFolder', result.filePaths[0]);
-  return true;
+  if (result.canceled) return null;
+  const [folder] = result.filePaths;
+  if (!settings.sceneryFolders.includes(folder)) store.set('sceneryFolders', [...settings.sceneryFolders, folder]);
+  return folder;
+}
+
+/** In quale cartella installare: si chiede solo se ce n'è più di una. */
+async function pickSceneryFolder(name) {
+  const folders = settings.sceneryFolders;
+  if (folders.length > 1) {
+    const { response } = await messageBox({
+      type: 'question',
+      noLink: false, // pulsanti larghi, uno sotto l'altro: i percorsi si leggono
+      message: `In quale cartella installare «${name}»?`,
+      buttons: [...folders.map((folder) => folder.replaceAll('&', '&&')), 'Annulla'],
+      cancelId: folders.length,
+    });
+    return folders[response] ?? null;
+  }
+  return fs.existsSync(folders[0] ?? '') ? folders[0] : addSceneryFolder();
 }
 
 /** Estrae gli archivi nella cartella scenari e li toglie dai download. */
 async function installSceneries(item, archives) {
-  if (!fs.existsSync(settings.sceneryFolder) && !(await chooseSceneryFolder())) return;
+  const sceneryFolder = await pickSceneryFolder(item.name);
+  if (!sceneryFolder) return;
   const installed = [];
   for (const archive of archives) {
     try {
-      const targets = await withJob(path.basename(archive), 'Estrazione', (onStep) => installScenery(archive, settings.sceneryFolder, {
+      const targets = await withJob(path.basename(archive), 'Estrazione', (onStep) => installScenery(archive, sceneryFolder, {
         onStep,
         downloadDir: settings.downloadDir,
         trash,
@@ -431,6 +454,24 @@ async function removeItems(ids, mode) {
   if (failed.length > 0) throw new Error(`Non eliminati (${failed.length}). ${failed[0]}`);
 }
 
+/** Stop dal riquadro: il download si annulla e ciò che era stato scaricato si elimina. */
+async function stopDownload(id) {
+  const item = manager.list().find((entry) => entry.id === id);
+  if (!item || item.status === 'complete') return;
+  const yes = await ask({
+    type: 'question',
+    message: `Fermare «${item.name}»?`,
+    detail: 'Il download viene annullato e la parte già scaricata eliminata.',
+    buttons: ['Ferma ed elimina', 'Continua'],
+  });
+  // Mentre la domanda era aperta può essere finito: un file completo non si tocca.
+  const now = manager.list().find((entry) => entry.id === id);
+  if (!yes || !now || now.status === 'complete') return;
+  pausedNow.delete(id);
+  await manager.remove(id, { deleteFile: true, permanent: true });
+  rescan();
+}
+
 async function transferItems(ids, move) {
   const items = (Array.isArray(ids) ? ids : []).map(findItem).filter(Boolean);
   const ready = items.filter((item) => item.status === 'complete' && item.path && fs.existsSync(item.path));
@@ -482,8 +523,15 @@ function registerHandlers() {
     });
     for (const file of result.filePaths) await manager.addTorrentFile(file, settings.downloadDir);
   });
-  handle('download:pause', (id) => manager.pause(id));
-  handle('download:resume', (id) => manager.resume(id));
+  handle('download:pause', (id) => {
+    pausedNow.add(id);
+    return manager.pause(id);
+  });
+  handle('download:resume', (id) => {
+    pausedNow.delete(id);
+    return manager.resume(id);
+  });
+  handle('download:stop', (id) => stopDownload(id));
   handle('items:remove', (ids, mode) => removeItems(ids, mode));
   handle('items:transfer', (ids, move) => transferItems(ids, move === true));
   // Non si aspetta la risposta alla domanda: l'interfaccia resta libera.
@@ -511,9 +559,13 @@ function registerHandlers() {
     rescan();
     store.save();
   });
-  handle('scenery:choose', async () => { await chooseSceneryFolder(); });
-  handle('settings:update', (patch) => {
+  handle('scenery:add', async () => { await addSceneryFolder(); });
+  handle('scenery:remove', (folder) => {
+    store.set('sceneryFolders', settings.sceneryFolders.filter((entry) => entry !== folder));
+  });
+  handle('settings:update', async (patch) => {
     store.update(patch);
+    if (patch?.maxDownloads !== undefined) await engine.setLimit(settings.maxDownloads);
     nativeTheme.themeSource = settings.theme;
     if (typeof patch?.openAtLogin === 'boolean') {
       app.setLoginItemSettings({ ...loginItem, openAtLogin: patch.openAtLogin });
@@ -630,6 +682,7 @@ async function startUp() {
 
   engine = new Aria2({ binary: aria2Binary(), workDir: path.join(dataDir, 'engine') });
   await engine.start();
+  await engine.setLimit(settings.maxDownloads); // prima di ridargli i download in sospeso
   manager = new DownloadManager({
     engine,
     stateFile: path.join(dataDir, 'downloads.json'),
@@ -660,6 +713,9 @@ async function startUp() {
       sampledAt = Date.now();
       const speed = manager.list().reduce((sum, item) => sum + item.speed, 0);
       speedHistory = [...speedHistory, speed].slice(-SAMPLES);
+      speeds = Object.fromEntries(manager.list()
+        .filter((item) => item.status === 'active')
+        .map((item) => [item.id, [...(speeds[item.id] ?? []), item.speed].slice(-SAMPLES)]));
     }
     publish();
   }, POLL_MS);

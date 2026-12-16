@@ -82,6 +82,11 @@ export class Aria2 {
     throw new Error(`Il motore di download non si è avviato. ${spawnError?.message ?? ''}`.trim());
   }
 
+  /** Quanti download insieme; gli altri aspettano in coda. Quelli già partiti continuano. */
+  setLimit(count) {
+    return this.call('changeGlobalOption', { 'max-concurrent-downloads': String(count) });
+  }
+
   async call(method, ...params) {
     const response = await fetch(`http://127.0.0.1:${this.port}/jsonrpc`, {
       method: 'POST',

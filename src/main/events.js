@@ -9,7 +9,7 @@ export function createWatcher(initialList) {
   };
 
   for (const item of initialList) {
-    if (item.pending) continue;
+    if (item.pending || item.status === 'queued') continue;
     const status = effective(item);
     map.set(item.id, status);
   }
@@ -25,7 +25,9 @@ export function createWatcher(initialList) {
       const curStatus = effective(item);
       const prevStatus = map.get(id);
 
-      if (!prevStatus) {
+      // Chi aspetta in coda non è ancora "avviato": lo si annuncia quando parte.
+      if (!prevStatus && curStatus === 'queued') continue;
+      if (!prevStatus && curStatus !== 'paused') {
         events.push({ type: 'started', item });
         if (curStatus === 'complete') {
           events.push({ type: 'finished', item });
