@@ -88,6 +88,26 @@ function aria2Binary() {
 
 const trash = (file) => shell.trashItem(file);
 
+const shippedExtension = () => (app.isPackaged ? path.join(process.resourcesPath, 'extension') : path.join(root, 'extension'));
+
+/**
+ * Chrome carica l'estensione da una cartella: se è quella dell'installazione, ogni
+ * aggiornamento dell'app la cancella e la ricrea mentre Chrome è aperto. Ne teniamo
+ * una copia stabile nei dati dell'app, aggiornata file per file senza mai cancellarla.
+ */
+function syncExtension() {
+  const from = shippedExtension();
+  const to = path.join(app.getPath('userData'), 'extension');
+  fs.mkdirSync(to, { recursive: true });
+  for (const name of fs.readdirSync(from)) {
+    const source = path.join(from, name);
+    const target = path.join(to, name);
+    if (!fs.existsSync(target) || !fs.readFileSync(source).equals(fs.readFileSync(target))) fs.copyFileSync(source, target);
+  }
+  for (const name of fs.readdirSync(to)) if (!fs.existsSync(path.join(from, name))) fs.rmSync(path.join(to, name), { force: true });
+  return to;
+}
+
 /** I file della cartella non passati dall'app, riletti ogni tanto. */
 function external() {
   if (Date.now() - scan.at >= SCAN_MS) scan = { at: Date.now(), items: listExternal(settings.downloadDir, manager.list()) };
@@ -583,8 +603,7 @@ function registerHandlers() {
   handle('float:dismiss', () => { floatDismissed = true; });
   handle('window:show', () => showWindow());
   handle('extension:reveal', async () => {
-    const folder = app.isPackaged ? path.join(process.resourcesPath, 'extension') : path.join(root, 'extension');
-    const problem = await shell.openPath(folder);
+    const problem = await shell.openPath(syncExtension());
     if (problem) throw new Error(problem);
   });
   handle('folder:open', async () => {
@@ -696,10 +715,11 @@ async function startUp() {
 
   Menu.setApplicationMenu(null);
   registerHandlers();
+  syncExtension();
   createWindow();
   createTray();
   try {
-    bridge = await startBridge({ onDownload: receiveFromBrowser, onContact: () => { extensionSeen = true; } });
+    bridge = await startBridge({ extensionVersion: JSON.parse(fs.readFileSync(path.join(shippedExtension(), 'manifest.json'), 'utf8')).version, onDownload: receiveFromBrowser, onContact: () => { extensionSeen = true; } });
   } catch (error) {
     bridgeError = `Il collegamento con i browser non è attivo (${error.code ?? error.message}).`;
   }

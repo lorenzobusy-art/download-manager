@@ -15,6 +15,22 @@ async function callApp(path, body, timeout) {
   return data;
 }
 
+/**
+ * Se l'app ha una versione dell'estensione diversa da questa, si ricarica da sola
+ * (una volta sola per versione, per non ripetersi se la cartella non è aggiornata).
+ */
+async function checkVersion() {
+  const { extensionVersion } = await callApp('/ping', {}, 2000);
+  const mine = chrome.runtime.getManifest().version;
+  if (!extensionVersion || extensionVersion === mine) return;
+  const { reloadedFor } = await chrome.storage.local.get({ reloadedFor: null });
+  if (reloadedFor === extensionVersion) return;
+  await chrome.storage.local.set({ reloadedFor: extensionVersion });
+  chrome.runtime.reload();
+}
+checkVersion().catch(() => {}); // app spenta: niente da fare
+chrome.runtime.onStartup.addListener(() => checkVersion().catch(() => {}));
+
 const isEnabled = async () => (await chrome.storage.local.get({ enabled: true })).enabled;
 
 async function handOff({ url, filename, referrer, size, storeId }) {

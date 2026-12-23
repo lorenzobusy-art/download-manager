@@ -139,3 +139,17 @@ test('il collegamento accetta solo la nostra estensione', async () => {
     bridge.close();
   }
 });
+
+test('il ping dice quale versione dell’estensione l’app si aspetta', async () => {
+  const bridge = await startBridge({ port: 0, extensionVersion: '9.9.9', onDownload: async () => {} });
+  try {
+    const response = await fetch(`http://127.0.0.1:${bridge.address().port}/ping`, {
+      method: 'POST',
+      headers: { Origin: `chrome-extension://${EXTENSION_ID}`, 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    assert.equal((await response.json()).extensionVersion, '9.9.9');
+  } finally {
+    bridge.close();
+  }
+});

@@ -9,7 +9,7 @@ const MAX_BODY = 64 * 1024;
  * Il browser non permette alle pagine web di falsificare l'origine, quindi
  * passa soltanto la nostra estensione.
  */
-export function startBridge({ port = BRIDGE_PORT, onDownload, onContact = () => {} }) {
+export function startBridge({ port = BRIDGE_PORT, onDownload, onContact = () => {}, extensionVersion = null }) {
   const server = http.createServer(async (request, response) => {
     const reply = (status, body) => {
       response.writeHead(status, { 'Content-Type': 'application/json' });
@@ -29,7 +29,7 @@ export function startBridge({ port = BRIDGE_PORT, onDownload, onContact = () => 
         chunks.push(chunk);
       }
       const body = JSON.parse(Buffer.concat(chunks).toString() || '{}');
-      if (request.url === '/ping') return reply(200, { app: 'download-manager' });
+      if (request.url === '/ping') return reply(200, { app: 'download-manager', extensionVersion });
       if (request.url !== '/download') return reply(404, { error: 'Sconosciuto.' });
       await onDownload(body);
       return reply(200, { accepted: true });

@@ -1,6 +1,6 @@
 # Download Manager
 
-1. **Installazione**: eseguire il file *release\Download-Manager-Setup-0.7.0.exe*. Prima chiudere eventuali istanze avviate con *npm start*.
+1. **Installazione**: eseguire il file *release\Download-Manager-Setup-0.9.0.exe*. Prima chiudere eventuali istanze avviate con *npm start*.
 
 2. **Estensione per il browser (Chrome ed Edge)**: aprire `edge://extensions` o `chrome://extensions`, attivare *Modalità sviluppatore*, premere *Carica estensione non pacchettizzata* e scegliere la cartella `%LOCALAPPDATA%\Programs\download-manager\resources\extension`. Se l’app è chiusa, i download vengono eseguiti normalmente dal browser; i download in incognito rimangono nel browser.
 
