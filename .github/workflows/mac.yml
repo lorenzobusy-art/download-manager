@@ -36,3 +36,48 @@ jobs:
             release/*.zip
             release/*.blockmap
             release/latest-mac.yml
+
+  # Fa sul serio ciò che fa chi installa: apre il dmg, copia l'app e la avvia.
+  prova:
+    needs: mac
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-26
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac
+      - name: Installa dal dmg
+        run: |
+          hdiutil attach -nobrowse -mountpoint /tmp/dmg Download-Manager-*-mac-${{ matrix.arch }}.dmg
+          ditto "/tmp/dmg/Download Manager.app" "/Applications/Download Manager.app"
+          hdiutil detach /tmp/dmg
+      - name: Firma valida anche sull'app scaricata da internet
+        run: |
+          APP="/Applications/Download Manager.app"
+          xattr -w com.apple.quarantine "0081;00000000;Chrome;" "$APP"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          # Senza un certificato Apple il rifiuto è atteso: si stampa il motivo.
+          spctl --assess --type execute -vvv "$APP" || true
+      - name: Si avvia, il motore parte e risponde all'estensione
+        run: |
+          APP="/Applications/Download Manager.app"
+          # Il comando scritto nel README per sbloccare l'app.
+          xattr -cr "$APP"
+          open "$APP"
+          ok=
+          for i in $(seq 60); do
+            sleep 2
+            reply=$(curl -s -X POST http://127.0.0.1:17893/ping -H "Origin: chrome-extension://gkocoeiaifgeodfjaaicmjncefkhpjgo" || true)
+            case "$reply" in *download-manager*) ok=1; break ;; esac
+          done
+          echo "Risposta: $reply"
+          pgrep -fl "Download Manager" || true
+          test -n "$ok"
+          pgrep -x aria2c

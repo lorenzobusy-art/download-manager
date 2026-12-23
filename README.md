@@ -19,7 +19,11 @@ Serve macOS 12 o più recente.
 
 1. Dalla [stessa pagina](https://github.com/lorenzobusy-art/download-manager/releases/latest) scarica `Download-Manager-…-mac-arm64.dmg` (Apple Silicon) o `…-mac-x64.dmg` (Intel).
 2. Apri il file e trascina l'app in *Applicazioni*.
-3. L'app non è firmata da Apple: al primo avvio macOS la blocca. Vai in *Impostazioni di Sistema → Privacy e sicurezza* e premi *Apri comunque*.
+3. L'app non è firmata da Apple e macOS può dire che è «danneggiata». Apri *Terminale*, incolla questo comando e poi avvia l'app:
+
+   ```
+   xattr -cr "/Applications/Download Manager.app"
+   ```
 
 Su Mac l'app avvisa quando c'è una versione nuova, ma va scaricata e installata a mano.
 L'estensione funziona con Chrome ed Edge (non con Safari). Facoltativo, per gli archivi: `brew install sevenzip`
