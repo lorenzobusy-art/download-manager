@@ -23,7 +23,8 @@ test('non mostra file di servizio né download a metà', () => {
 });
 
 test('non tratta come download le cartelle importanti', () => {
-  for (const folder of ['C:/', os.homedir(), process.env.SystemRoot]) {
+  const system = process.platform === 'win32' ? process.env.SystemRoot : '/System';
+  for (const folder of [path.parse(os.homedir()).root, os.homedir(), system]) {
     assert.ok(isProtected(folder), folder);
     assert.deepEqual(listExternal(folder, []), []);
   }

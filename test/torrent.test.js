@@ -12,7 +12,7 @@ import { Aria2 } from '../src/main/aria2.js';
 import { DownloadManager } from '../src/main/downloads.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const binary = path.join(here, '..', 'resources', 'bin', 'win32-x64', 'aria2c.exe');
+const binary = path.join(here, '..', 'resources', 'bin', `${process.platform}-${process.arch}`, process.platform === 'win32' ? 'aria2c.exe' : 'aria2c');
 const OFFLINE = ['--enable-dht=false', '--enable-peer-exchange=false', '--bt-enable-lpd=false'];
 const PIECE = 32 * 1024;
 const sha1 = (data) => createHash('sha1').update(data).digest();

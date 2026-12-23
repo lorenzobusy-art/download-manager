@@ -11,7 +11,7 @@ import { Aria2 } from '../src/main/aria2.js';
 import { DownloadManager, parseDownloadUrl } from '../src/main/downloads.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const binary = path.join(here, '..', 'resources', 'bin', 'win32-x64', 'aria2c.exe');
+const binary = path.join(here, '..', 'resources', 'bin', `${process.platform}-${process.arch}`, process.platform === 'win32' ? 'aria2c.exe' : 'aria2c');
 const content = randomBytes(6 * 1024 * 1024);
 const hash = (data) => createHash('sha256').update(data).digest('hex');
 

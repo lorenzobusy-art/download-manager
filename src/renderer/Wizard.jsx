@@ -45,7 +45,7 @@ const STEPS = [
     title: 'Scenari di Flight Simulator',
     body: ({ state, run }) => (
       <>
-        <p>Solo se scarichi scenari: a download finito il pulsante <b>È uno scenario: estrai e sposta</b> li porta qui. Per Flight Simulator è la cartella <b>Community</b>.</p>
+        <p>Solo se scarichi scenari: a download finito il pulsante <b>È uno scenario: estrai e sposta</b> li porta qui. {state.platform === 'darwin' ? <>Per X-Plane è la cartella <b>Custom Scenery</b>.</> : <>Per Flight Simulator è la cartella <b>Community</b>.</>}</p>
         <SceneryFolders folders={state.settings.sceneryFolders} run={run} />
         <p className="hint">Puoi aggiungerne più di una (per esempio MSFS 2020 e 2024). Se non ti serve, vai avanti.</p>
       </>
@@ -62,6 +62,7 @@ const STEPS = [
           <li>Premi <b>Carica estensione non pacchettizzata</b> e scegli la cartella che si apre con il pulsante qui sotto.</li>
           <li>Clicca l’icona dell’estensione: deve dire <b>App collegata</b>.</li>
         </ol>
+        {state.platform === 'darwin' && <p className="hint">Nella finestra di scelta del browser premi <b>Cmd+Maiusc+G</b> e incolla il percorso della cartella (in Finder: <b>Opzione+Cmd+C</b> per copiarlo).</p>}
         <div className="setting">
           <span className={state.extensionSeen ? 'ok' : 'hint-text'} role="status">{state.extensionSeen ? '✓ Estensione collegata' : 'In attesa dell’estensione…'}</span>
           <button onClick={() => run(window.api.openExtensionFolder())}>Apri cartella</button>
@@ -88,8 +89,8 @@ const STEPS = [
     title: 'Come preferisci',
     body: ({ state, run }) => (
       <>
-        <Option state={state} run={run} name="openAtLogin">Avvia insieme a Windows (consigliato)</Option>
-        <Option state={state} run={run} name="notifications">Notifiche di Windows</Option>
+        <Option state={state} run={run} name="openAtLogin">Avvia all’accensione del computer (consigliato)</Option>
+        <Option state={state} run={run} name="notifications">Notifiche</Option>
         <Option state={state} run={run} name="openFolder">Apri la cartella a download finito</Option>
         <Option state={state} run={run} name="weeklyCleanup">Pulizia settimanale (chiede sempre conferma)</Option>
       </>
@@ -97,10 +98,10 @@ const STEPS = [
   },
   {
     title: 'Tutto pronto',
-    body: () => (
+    body: ({ state }) => (
       <>
         <p>Scarica dal browser, oppure incolla un indirizzo o un link magnet e premi <b>Scarica</b>. I file .torrent si possono trascinare nella finestra.</p>
-        <p>Chiudendo la finestra l’app resta vicino all’orologio: per chiuderla davvero usa <b>Esci</b> dalla sua icona.</p>
+        <p>Chiudendo la finestra l’app resta {state.platform === 'darwin' ? 'nella barra dei menu in alto' : 'vicino all’orologio'}: per chiuderla davvero usa <b>Esci</b> dalla sua icona.</p>
         <p>Il riquadro in basso mostra ciò che è in corso: puoi trascinarlo dove vuoi e bloccarlo con 📌.</p>
       </>
     ),

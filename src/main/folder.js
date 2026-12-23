@@ -13,6 +13,9 @@ const key = (file) => path.resolve(file).toLowerCase();
 export function isProtected(folder) {
   const target = key(folder);
   const risky = [os.homedir(), process.env.SystemRoot, process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.APPDATA, process.env.LOCALAPPDATA];
+  if (process.platform === 'darwin') {
+    risky.push('/Applications', '/Library', '/System', '/Users', '/Volumes', path.join(os.homedir(), 'Library'));
+  }
   return target === key(path.parse(path.resolve(folder)).root) || risky.some((item) => item && key(item) === target);
 }
 

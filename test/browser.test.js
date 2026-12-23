@@ -11,7 +11,7 @@ import { EXTENSION_ID, startBridge } from '../src/main/bridge.js';
 import { DownloadManager, safeName } from '../src/main/downloads.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const binary = path.join(here, '..', 'resources', 'bin', 'win32-x64', 'aria2c.exe');
+const binary = path.join(here, '..', 'resources', 'bin', `${process.platform}-${process.arch}`, process.platform === 'win32' ? 'aria2c.exe' : 'aria2c');
 const secret = 'contenuto riservato '.repeat(1000);
 let temp, site, base, engine, manager, dir;
 
