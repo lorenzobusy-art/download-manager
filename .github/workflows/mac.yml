@@ -10,7 +10,8 @@ permissions:
 
 jobs:
   mac:
-    runs-on: macos-26
+    # I Mac Apple Silicon di GitHub a volte non si liberano: quello Intel crea entrambe le versioni.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
