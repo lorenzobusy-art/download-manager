@@ -22,6 +22,11 @@ jobs:
       - run: npm test
       - run: npx vite build
       - run: npx electron-builder --mac --arm64 --x64 --publish never
+        env:
+          # Anche nelle pull request: senza la firma (ad hoc, senza certificati) il Mac dice che l'app è danneggiata.
+          CSC_FOR_PULL_REQUEST: true
+      - name: Controlla la firma
+        run: for app in release/mac*/*.app; do codesign --verify --deep --strict --verbose=2 "$app"; done
       - uses: actions/upload-artifact@v4
         with:
           name: mac
