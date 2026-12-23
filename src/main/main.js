@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, Notification, screen, shell, Tray } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, Notification, screen, shell, Tray } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -623,8 +623,16 @@ function registerHandlers() {
   });
 }
 
+/** Su Mac l'icona nel Dock c'è solo mentre la finestra è aperta. */
+function showInDock(visible) {
+  if (!isMac) return;
+  if (visible) app.dock.show();
+  else app.dock.hide();
+}
+
 function showWindow() {
   if (!window) return;
+  showInDock(true);
   if (window.isMinimized()) window.restore();
   window.show();
   window.focus();
@@ -636,9 +644,8 @@ const appMenu = () => (isMac ? Menu.buildFromTemplate([{ role: 'appMenu' }, { ro
 
 /** L'app resta vicino all'orologio (su Mac nella barra dei menu), così i browser la trovano sempre. */
 function createTray() {
-  const icon = path.join(root, 'resources', 'icon.png');
-  // Nella barra dei menu l'icona è di 16 punti: i 32 pixel valgono per gli schermi Retina.
-  tray = new Tray(isMac ? nativeImage.createFromBuffer(fs.readFileSync(icon), { scaleFactor: 2 }) : icon);
+  // Su Mac un'icona "Template" prende il colore della barra dei menu, come le altre.
+  tray = new Tray(path.join(root, 'resources', isMac ? 'trayTemplate.png' : 'icon.png'));
   tray.setToolTip('Download Manager');
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Apri Download Manager', click: showWindow },
@@ -703,7 +710,9 @@ function createWindow() {
     if (quitting) return;
     event.preventDefault();
     window.hide();
+    showInDock(false);
   });
+  if (startHidden && waitingItems.length === 0) showInDock(false);
   harden(window);
   window.loadFile(path.join(root, 'dist', 'renderer', 'index.html'));
 }
