@@ -7,7 +7,7 @@ import { crc32 } from 'node:zlib';
 import { after, before, test } from 'node:test';
 import { archivesOf, extract, isArchive } from '../src/main/extract.js';
 
-const tar = path.join(process.env.SystemRoot, 'System32', 'tar.exe');
+const tar = process.platform === 'win32' ? path.join(process.env.SystemRoot, 'System32', 'tar.exe') : 'tar';
 let temp;
 before(() => { temp = fs.mkdtempSync(path.join(os.tmpdir(), 'dm-extract-')); });
 after(() => { fs.rmSync(temp, { recursive: true, force: true }); });

@@ -12,7 +12,7 @@ import { listExternal, removeFile, transfer } from './folder.js';
 import { probe } from './probe.js';
 import { installScenery } from './scenery.js';
 import { floatingAnchor, floatingBounds, floatingPosition, Settings } from './settings.js';
-import { startUpdates } from './updater.js';
+import { RELEASES_URL, startUpdates } from './updater.js';
 import { formatBytes } from '../shared/format.js';
 import { activities, FLOAT_ROWS } from '../shared/summary.js';
 
@@ -24,9 +24,10 @@ const FLOAT_SIZE = { width: 340, height: 96 }; // con una riga
 const FLOAT_ROW = 46;
 const SAMPLE_MS = 1000;
 const SAMPLES = 60;
-// Avviata insieme a Windows resta nascosta vicino all'orologio.
-const startHidden = process.argv.includes('--hidden');
-const loginItem = { path: process.execPath, args: app.isPackaged ? ['--hidden'] : [`"${root}"`, '--hidden'] };
+const isMac = process.platform === 'darwin';
+// Avviata all'accensione resta nascosta. Su Mac lo si sa dal sistema, non dagli argomenti.
+let startHidden = process.argv.includes('--hidden');
+const loginItem = isMac ? {} : { path: process.execPath, args: app.isPackaged ? ['--hidden'] : [`"${root}"`, '--hidden'] };
 
 let window = null;
 let engine = null;
@@ -56,7 +57,7 @@ let quitting = false;
 let tray = null;
 let bridge = null;
 let bridgeError = null;
-// Link magnet e file .torrent ricevuti da Windows prima che l'app sia pronta.
+// Link magnet e file .torrent ricevuti dal sistema prima che l'app sia pronta.
 const waitingItems = [];
 
 /** Estrae da una riga di comando i link magnet e i file .torrent. */
@@ -120,6 +121,7 @@ function snapshot() {
   const downloads = manager.list();
   const tracked = new Set(downloads.map((item) => item.path?.toLowerCase()));
   return {
+    platform: process.platform,
     downloads,
     jobs: [...jobs.values()],
     speedHistory,
@@ -159,7 +161,7 @@ function publish() {
   }
 }
 
-/** Notifica di Windows; il suono è quello di sistema delle notifiche. */
+/** Notifica di sistema; il suono è quello di sistema delle notifiche. */
 function announce({ type, item }) {
   if (type === 'started') floatDismissed = false;
   if (type === 'finished') queueAfterDownload(item);
@@ -195,6 +197,8 @@ function createFloating() {
     webPreferences: webPreferences(),
   });
   floatWindow.setAlwaysOnTop(true, 'floating');
+  // Su Mac la barra resta visibile cambiando scrivania e sopra le app a tutto schermo.
+  if (isMac) floatWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
   floatWindow.on('moved', () => {
     const bounds = floatWindow.getBounds();
     store.set('floatingPosition', floatingAnchor(bounds, FLOAT_SIZE, screen.getDisplayMatching(bounds).workArea));
@@ -242,6 +246,11 @@ const REASONS = {
 async function messageBox(options) {
   const full = { type: 'warning', title: 'Download Manager', noLink: true, ...options };
   if (window.isVisible() && !window.isMinimized()) return dialog.showMessageBox(window, full);
+  // Su Mac un messaggio legato a una finestra nascosta non si vedrebbe.
+  if (isMac) {
+    app.focus({ steal: true });
+    return dialog.showMessageBox(full);
+  }
   const owner = new BrowserWindow({ width: 1, height: 1, show: false, frame: false, skipTaskbar: true, alwaysOnTop: true });
   try {
     return await dialog.showMessageBox(owner, full);
@@ -596,6 +605,8 @@ function registerHandlers() {
   handle('link:sevenzip', () => shell.openExternal('https://www.7-zip.org/'));
   handle('update:check', () => { updates.check(); });
   handle('update:install', async () => {
+    // Su Mac l'app non è firmata da Apple e non può aggiornarsi da sola: si apre la pagina.
+    if (updates.state.status === 'available') return shell.openExternal(RELEASES_URL);
     if (updates.state.status !== 'ready') return;
     await shutDown();
     updates.install();
@@ -612,23 +623,37 @@ function registerHandlers() {
   });
 }
 
+/** Su Mac l'icona nel Dock c'è solo mentre la finestra è aperta. */
+function showInDock(visible) {
+  if (!isMac) return;
+  if (visible) app.dock.show();
+  else app.dock.hide();
+}
+
 function showWindow() {
   if (!window) return;
+  showInDock(true);
   if (window.isMinimized()) window.restore();
   window.show();
   window.focus();
+  if (isMac) app.focus({ steal: true });
 }
 
-/** L'app resta vicino all'orologio, così i browser la trovano sempre. */
+/** Su Mac senza menu non funzionerebbero Cmd+C, Cmd+V e Cmd+Q. */
+const appMenu = () => (isMac ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]) : null);
+
+/** L'app resta vicino all'orologio (su Mac nella barra dei menu), così i browser la trovano sempre. */
 function createTray() {
-  tray = new Tray(path.join(root, 'resources', 'icon.png'));
+  // Su Mac un'icona "Template" prende il colore della barra dei menu, come le altre.
+  tray = new Tray(path.join(root, 'resources', isMac ? 'trayTemplate.png' : 'icon.png'));
   tray.setToolTip('Download Manager');
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Apri Download Manager', click: showWindow },
     { type: 'separator' },
     { label: 'Esci', click: () => app.quit() },
   ]));
-  tray.on('click', showWindow);
+  // Su Mac il clic apre già il menu.
+  if (!isMac) tray.on('click', showWindow);
 }
 
 async function receiveFromBrowser(request) {
@@ -685,7 +710,9 @@ function createWindow() {
     if (quitting) return;
     event.preventDefault();
     window.hide();
+    showInDock(false);
   });
+  if (startHidden && waitingItems.length === 0) showInDock(false);
   harden(window);
   window.loadFile(path.join(root, 'dist', 'renderer', 'index.html'));
 }
@@ -695,7 +722,9 @@ async function startUp() {
   store = new Settings(path.join(dataDir, 'settings.json'), { downloadDir: app.getPath('downloads') });
   settings = store.values;
   nativeTheme.themeSource = settings.theme;
-  openAtLogin = app.getLoginItemSettings(loginItem).openAtLogin;
+  const login = app.getLoginItemSettings(loginItem);
+  openAtLogin = login.openAtLogin;
+  if (isMac) startHidden = login.wasOpenedAtLogin;
   // Necessario perché Windows mostri le notifiche.
   app.setAppUserModelId(app.isPackaged ? 'it.buson.downloadmanager' : process.execPath);
 
@@ -713,7 +742,7 @@ async function startUp() {
   // Ciò che c'era già non genera notifiche.
   watcher = createWatcher(manager.list());
 
-  Menu.setApplicationMenu(null);
+  Menu.setApplicationMenu(appMenu());
   registerHandlers();
   syncExtension();
   createWindow();
@@ -771,6 +800,15 @@ if (!app.requestSingleInstanceLock()) {
     if (items.length === 0) showWindow();
     else openItems(items);
   });
+
+  // Su Mac link magnet e file .torrent arrivano come eventi, non sulla riga di comando.
+  const receive = (event, item) => {
+    event.preventDefault();
+    if (window) openItems([item]);
+    else waitingItems.push(item);
+  };
+  app.on('open-url', (event, url) => { if (/^magnet:/i.test(url)) receive(event, url); });
+  app.on('open-file', (event, file) => { if (/\.torrent$/i.test(file)) receive(event, file); });
 
   app.whenReady().then(startUp).catch((error) => {
     dialog.showErrorBox('Download Manager', error.message);

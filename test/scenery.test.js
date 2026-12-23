@@ -6,7 +6,7 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { installScenery } from '../src/main/scenery.js';
 
-const tar = path.join(process.env.SystemRoot, 'System32', 'tar.exe');
+const tar = process.platform === 'win32' ? path.join(process.env.SystemRoot, 'System32', 'tar.exe') : 'tar';
 let temp;
 before(() => { temp = fs.mkdtempSync(path.join(os.tmpdir(), 'dm-scenery-')); });
 after(() => { fs.rmSync(temp, { recursive: true, force: true }); });

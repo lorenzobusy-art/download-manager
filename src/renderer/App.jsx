@@ -10,6 +10,7 @@ const UPDATE_TEXT = {
   checking: 'Controllo in corso…',
   downloading: 'Scarico la versione nuova…',
   ready: 'Versione nuova pronta.',
+  available: 'C’è una versione nuova da scaricare.',
   none: 'È la versione più recente.',
   error: 'Controllo non riuscito. Riprova più tardi.',
 };
@@ -133,17 +134,17 @@ function RemoveDialog({ items, all, onClose, onConfirm }) {
 }
 
 const SELECTS = [
-  { key: 'theme', label: 'Tema', options: [['system', 'Come Windows'], ['light', 'Chiaro'], ['dark', 'Scuro']] },
+  { key: 'theme', label: 'Tema', options: [['system', 'Come il sistema'], ['light', 'Chiaro'], ['dark', 'Scuro']] },
   { key: 'floating', label: 'Barra fluttuante', options: [['downloads', 'Solo durante i download'], ['always', 'Sempre'], ['never', 'Mai']] },
 ];
 
 const SWITCHES = [
   ['floatingLocked', 'Blocca la barra dove l’ho messa'],
-  ['notifications', 'Notifiche di Windows all’avvio e alla fine'],
+  ['notifications', 'Notifiche all’avvio e alla fine'],
   ['sound', 'Suono con le notifiche'],
   ['openFolder', 'Apri la cartella a download finito'],
   ['autoExtract', 'Chiedi di estrarre gli archivi (zip, rar, 7z…)'],
-  ['openAtLogin', 'Avvia insieme a Windows'],
+  ['openAtLogin', 'Avvia all’accensione del computer'],
   ['weeklyCleanup', 'Pulizia settimanale della cartella (chiede conferma)'],
 ];
 
@@ -222,8 +223,8 @@ function SettingsDialog({ state, run, onClose, onWizard }) {
       </div>
       <div className="setting">
         <span>Versione {state.version}</span>
-        {state.update.status === 'ready'
-          ? <button onClick={() => run(window.api.installUpdate())}>Riavvia e aggiorna</button>
+        {['ready', 'available'].includes(state.update.status)
+          ? <button onClick={() => run(window.api.installUpdate())}>{state.update.status === 'ready' ? 'Riavvia e aggiorna' : 'Scarica'}</button>
           : <button disabled={state.update.status === 'off'} onClick={() => run(window.api.checkUpdates())}>Cerca aggiornamenti</button>}
       </div>
       <p className="hint" role="status">{UPDATE_TEXT[state.update.status]}</p>
@@ -339,10 +340,10 @@ export default function App() {
         </nav>
       </header>
 
-      {state.update.status === 'ready' && (
+      {['ready', 'available'].includes(state.update.status) && (
         <div className="banner update" role="status">
-          <span>È pronta la versione {state.update.version}.</span>
-          <button onClick={() => run(window.api.installUpdate())}>Riavvia e aggiorna</button>
+          <span>{state.update.status === 'ready' ? 'È pronta' : 'È uscita'} la versione {state.update.version}.</span>
+          <button onClick={() => run(window.api.installUpdate())}>{state.update.status === 'ready' ? 'Riavvia e aggiorna' : 'Scarica'}</button>
         </div>
       )}
 

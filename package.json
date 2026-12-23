@@ -9,7 +9,8 @@
     "build": "vite build",
     "start": "vite build && electron .",
     "test": "node --test",
-    "dist": "vite build && electron-builder --win --publish never"
+    "dist": "vite build && electron-builder --win --publish never",
+    "dist:mac": "bash scripts/build-aria2-mac.sh && vite build && electron-builder --mac --arm64 --x64 --publish never"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.3.1",
@@ -30,13 +31,10 @@
       "src/**/*",
       "dist/**/*",
       "resources/icon.png",
+      "resources/trayTemplate*.png",
       "package.json"
     ],
     "extraResources": [
-      {
-        "from": "resources/bin",
-        "to": "bin"
-      },
       {
         "from": "extension",
         "to": "extension"
@@ -53,7 +51,13 @@
       "target": [
         "nsis"
       ],
-      "icon": "build/icon.ico"
+      "icon": "build/icon.ico",
+      "extraResources": [
+        {
+          "from": "resources/bin/win32-x64",
+          "to": "bin/win32-x64"
+        }
+      ]
     },
     "nsis": {
       "oneClick": true,
@@ -68,7 +72,32 @@
         "repo": "download-manager",
         "releaseType": "release"
       }
-    ]
+    ],
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "icon": "build/icon-mac.png",
+      "category": "public.app-category.utilities",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "artifactName": "Download-Manager-${version}-mac-${arch}.${ext}",
+      "extraResources": [
+        {
+          "from": "resources/bin/darwin-${arch}",
+          "to": "bin/darwin-${arch}"
+        }
+      ],
+      "protocols": [
+        {
+          "name": "Link magnet",
+          "schemes": [
+            "magnet"
+          ]
+        }
+      ]
+    }
   },
   "dependencies": {
     "electron-updater": "^6.8.11"

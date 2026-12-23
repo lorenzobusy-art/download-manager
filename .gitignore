@@ -4,3 +4,4 @@ release/
 *.log
 .claude/
 .estrazione-*/
+resources/bin/darwin-*/
